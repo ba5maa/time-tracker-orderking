@@ -86,6 +86,29 @@ export const useStartBreak = () =>
 export const useEndBreak = () =>
   useClockMutation((breakId: string) => request<BreakItem>(`/breaks/${breakId}/end`, { method: 'PATCH' }));
 
+export function useRemoveAvatar() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => request<{ avatarUrl: null }>('/auth/me/avatar', { method: 'DELETE' }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.me }),
+  });
+}
+
+export function useUpdateName() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (name: string) => request<{ name: string }>('/auth/me', { method: 'PATCH', body: { name } }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.me }),
+  });
+}
+
+/** One history entry, read from the list the History tab already loaded (there is no per-entry endpoint for employees). */
+export function useHistoryEntry(id: string) {
+  const q = useEntryHistory();
+  const entries = q.data?.pages.flatMap((p) => p.data) ?? [];
+  return { query: q, entry: entries.find((e) => e.id === id) ?? null, all: entries };
+}
+
 export function useUploadAvatar() {
   const qc = useQueryClient();
   return useMutation({

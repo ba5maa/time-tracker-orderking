@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
+import { Avatar } from '../components/Avatar';
 import { cx } from '../components/ui';
-import { initials } from '../lib/format';
+import { PanelsProvider } from '../panels/PanelsProvider';
 
 const NAV = [
   { to: '/', label: 'Dashboard', end: true, icon: 'M3 12l9-9 9 9M5 10v10h5v-6h4v6h5V10' },
@@ -53,7 +54,7 @@ export function AppLayout() {
       </ul>
       <div className="m-3 rounded-xl bg-white/8 p-3">
         <div className="flex items-center gap-3">
-          <span className="grid size-9 place-items-center rounded-full bg-brand text-sm font-bold">{initials(me?.name ?? '?')}</span>
+          <Avatar name={me?.name ?? '?'} src={me?.avatarUrl} size="md" className="ring-2 ring-white/20" />
           <div className="min-w-0">
             <p className="truncate text-sm font-semibold">{me?.name}</p>
             <p className="truncate text-xs capitalize text-white/60">{me?.role}</p>
@@ -67,6 +68,7 @@ export function AppLayout() {
   );
 
   return (
+    <PanelsProvider>
     <div className="min-h-screen lg:grid lg:grid-cols-[16rem_1fr]">
       {/* Desktop sidebar */}
       <aside className="sticky top-0 hidden h-screen lg:block">{sidebar}</aside>
@@ -89,5 +91,6 @@ export function AppLayout() {
         <Outlet />
       </main>
     </div>
+    </PanelsProvider>
   );
 }

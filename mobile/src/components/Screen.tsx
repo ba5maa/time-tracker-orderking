@@ -12,10 +12,12 @@ interface Props {
   onRefresh?: () => void;
   refreshing?: boolean;
   contentStyle?: StyleProp<ViewStyle>;
+  /** Apply the top safe-area inset. Turn off under a native header. */
+  inset?: boolean;
 }
 
 /** Page chrome: background, safe-area top inset, large title, optional pull-to-refresh. */
-export function Screen({ title, subtitle, children, onRefresh, refreshing = false, contentStyle }: Props) {
+export function Screen({ title, subtitle, children, onRefresh, refreshing = false, contentStyle, inset = true }: Props) {
   const insets = useSafeAreaInsets();
   const header = title ? (
     <View style={styles.header}>
@@ -25,7 +27,7 @@ export function Screen({ title, subtitle, children, onRefresh, refreshing = fals
   ) : null;
 
   return (
-    <View style={[styles.root, { paddingTop: insets.top }]}>
+    <View style={[styles.root, { paddingTop: inset ? insets.top : 0 }]}>
       {onRefresh ? (
         <ScrollView
           contentContainerStyle={[styles.content, contentStyle]}

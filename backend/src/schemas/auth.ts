@@ -15,3 +15,15 @@ export const loginBody = z.object({
 });
 
 export const forgotPasswordBody = z.object({ email });
+
+export const updateProfileBody = z.object({ name: z.string().trim().min(1, 'Name is required').max(100) });
+
+export const changePasswordBody = z
+  .object({
+    currentPassword: z.string().min(1, 'Enter your current password').max(72),
+    newPassword: password,
+  })
+  .refine((b) => b.newPassword !== b.currentPassword, {
+    message: 'The new password must be different from the current one',
+    path: ['newPassword'],
+  });

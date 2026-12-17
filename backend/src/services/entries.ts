@@ -8,7 +8,7 @@ export const ENTRY_SELECT =
   'approved_by, approved_at, breaks(id, time_entry_id, start_at, end_at), ' +
   'shift:shifts(id, planned_start, planned_end, location)';
 export const STAFF_ENTRY_SELECT =
-  ENTRY_SELECT + ', employee:profiles!time_entries_user_id_fkey(id, name)';
+  ENTRY_SELECT + ', employee:profiles!time_entries_user_id_fkey(id, name, avatar_path, weekly_target_hours)';
 
 export async function loadBreakRules(): Promise<BreakRule[]> {
   const { data, error } = await supabaseAdmin
@@ -20,7 +20,12 @@ export async function loadBreakRules(): Promise<BreakRule[]> {
   return data;
 }
 
-export function toEntryApi(row: TimeEntryRow, rules: readonly BreakRule[], now = new Date()) {
+export function toEntryApi(
+  row: TimeEntryRow,
+  rules: readonly BreakRule[],
+  now = new Date(),
+  avatars?: ReadonlyMap<string, string>,
+) {
   const breaks = [...row.breaks].sort((a, b) => a.start_at.localeCompare(b.start_at));
   const metrics = computeEntryMetrics({
     clockIn: new Date(row.clock_in),
@@ -35,7 +40,13 @@ export function toEntryApi(row: TimeEntryRow, rules: readonly BreakRule[], now =
   return {
     id: row.id,
     userId: row.user_id,
-    employee: row.employee ?? undefined,
+    employee: row.employee
+      ? {
+          id: row.employee.id,
+          name: row.employee.name,
+          avatarUrl: (row.employee.avatar_path && avatars?.get(row.employee.avatar_path)) || null,
+        }
+      : undefined,
     shiftId: row.shift_id,
     clockIn: row.clock_in,
     clockOut: row.clock_out,

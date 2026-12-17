@@ -1,7 +1,7 @@
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { useCallback, useState } from 'react';
-import { useUploadAvatar } from '../api/queries';
+import { useRemoveAvatar, useUploadAvatar } from '../api/queries';
 import { ApiError } from '../lib/api';
 import { devLog } from '../lib/log';
 
@@ -27,11 +27,12 @@ async function toAvatarJpeg(asset: ImagePicker.ImagePickerAsset): Promise<string
 }
 
 /**
- * Pick a photo and upload it as the profile picture. Every failure ends up in `error`
+ * Pick a photo and upload it as the profile picture, or remove it. Every failure ends up in `error`
  * so the screen can show it; nothing is thrown or swallowed silently.
  */
 export function useAvatarPicker() {
   const upload = useUploadAvatar();
+  const removal = useRemoveAvatar();
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
 
@@ -71,5 +72,18 @@ export function useAvatarPicker() {
     }
   }, [upload]);
 
-  return { pick, uploading: upload.isPending, error, done };
+  const remove = useCallback(async () => {
+    setError(null);
+    setDone(false);
+    try {
+      await removal.mutateAsync();
+      devLog('avatar: removed');
+      setDone(true);
+    } catch (err) {
+      console.warn('[tt] avatar remove failed:', err);
+      setError(`Could not remove your photo. ${describe(err)}`);
+    }
+  }, [removal]);
+
+  return { pick, remove, uploading: upload.isPending, removing: removal.isPending, error, done };
 }

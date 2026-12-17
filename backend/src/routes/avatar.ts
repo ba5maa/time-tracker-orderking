@@ -2,6 +2,7 @@ import type { FastifyPluginAsync } from 'fastify';
 import { AppError, badRequest } from '../lib/errors.js';
 import { supabaseAdmin } from '../lib/supabase.js';
 import { authenticate, currentUser } from '../plugins/auth.js';
+import { forgetAvatar } from '../services/avatars.js';
 import { signedAvatarUrl, sniffImage } from '../services/storage.js';
 
 export const AVATAR_MAX_BYTES = 2 * 1024 * 1024;
@@ -60,9 +61,30 @@ export const avatarRoutes: FastifyPluginAsync = async (app) => {
       await supabaseAdmin.storage.from('avatars').remove([path]); // don't leave an orphan
       throw error;
     }
-    if (previous?.avatar_path) await supabaseAdmin.storage.from('avatars').remove([previous.avatar_path]);
+    if (previous?.avatar_path) {
+      forgetAvatar(previous.avatar_path);
+      await supabaseAdmin.storage.from('avatars').remove([previous.avatar_path]);
+    }
 
     req.log.info({ path }, 'avatar upload stored');
     return { avatarUrl: await signedAvatarUrl(path) };
+  });
+
+  /** DELETE /auth/me/avatar: owner only. Removes the file and clears the profile. Idempotent. */
+  app.delete('/me/avatar', { preValidation: authenticate }, async (req) => {
+    const user = currentUser(req);
+    const { data: profile, error: readError } = await supabaseAdmin
+      .from('profiles').select('avatar_path').eq('id', user.id).maybeSingle<{ avatar_path: string | null }>();
+    if (readError) throw readError;
+    const path = profile?.avatar_path;
+    if (path) {
+      // Clear the profile first: a leftover file is harmless, a dangling path is not.
+      const { error } = await supabaseAdmin.from('profiles').update({ avatar_path: null }).eq('id', user.id);
+      if (error) throw error;
+      forgetAvatar(path);
+      const { error: removeError } = await supabaseAdmin.storage.from('avatars').remove([path]);
+      if (removeError) req.log.warn({ message: removeError.message }, 'avatar file could not be removed');
+    }
+    return { avatarUrl: null };
   });
 };

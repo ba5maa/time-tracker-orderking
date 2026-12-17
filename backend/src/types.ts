@@ -61,5 +61,5 @@ export interface TimeEntryRow {
   approved_at: string | null;
   breaks: BreakRow[];
   shift: ShiftRef | null;
-  employee?: { id: string; name: string } | null;
+  employee?: { id: string; name: string; avatar_path: string | null; weekly_target_hours: number } | null;
 }

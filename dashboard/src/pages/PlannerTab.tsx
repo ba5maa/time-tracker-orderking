@@ -1,6 +1,8 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
 import { useCreateShift, useEmployees, useShifts, useUpdateShift } from '../api/queries';
+import { Avatar } from '../components/Avatar';
+import { usePanels } from '../panels/PanelsProvider';
 import { Button, Card, cx, ErrorState, Modal, Pill, SelectField, Skeleton, TextField } from '../components/ui';
 import { addDays, formatDate, formatTime, fromLocalInput, startOfLocalWeek, toDateInput } from '../lib/format';
 import type { Employee, Shift } from '../lib/types';
@@ -15,6 +17,7 @@ type Dialog =
 export function PlannerTab() {
   const [weekStart, setWeekStart] = useState(() => startOfLocalWeek(new Date()));
   const [dialog, setDialog] = useState<Dialog>(null);
+  const { openTimeline } = usePanels();
   const employeesQ = useEmployees();
   const from = weekStart.toISOString();
   const to = addDays(weekStart, 7).toISOString();
@@ -78,8 +81,11 @@ export function PlannerTab() {
                 : staff.map((emp) => (
                     <tr key={emp.id}>
                       <th scope="row" className="sticky left-0 z-10 bg-surface px-4 py-3 text-left font-semibold">
-                        {emp.name}
-                        <span className="block text-xs font-normal text-muted">{emp.weeklyTargetHours} h/week</span>
+                        <button onClick={() => openTimeline({ userId: emp.id, name: emp.name, avatarUrl: emp.avatarUrl })}
+                          title="View timeline" className="flex items-center gap-2.5 rounded-lg text-left hover:text-brand">
+                          <Avatar name={emp.name} src={emp.avatarUrl} size="sm" />
+                          <span>{emp.name}<span className="block text-xs font-normal text-muted">{emp.weeklyTargetHours} h/week</span></span>
+                        </button>
                       </th>
                       {days.map((d) => {
                         const date = toDateInput(d);

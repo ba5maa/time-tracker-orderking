@@ -3,6 +3,7 @@ import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { badRequest, conflict, forbidden, notFound } from '../lib/errors.js';
 import { supabaseAdmin } from '../lib/supabase.js';
 import { authenticate, currentUser, requireStaff } from '../plugins/auth.js';
+import { signAvatarPaths } from '../services/avatars.js';
 import {
   ENTRY_SELECT,
   STAFF_ENTRY_SELECT,
@@ -170,8 +171,8 @@ export const timeEntryRoutes: FastifyPluginAsync = async (instance) => {
       if (to) q = q.lte('clock_in', to);
       const { data, error, count } = await q.returns<TimeEntryRow[]>();
       if (error) throw error;
-      const rules = await loadBreakRules();
-      return { data: data.map((e) => toEntryApi(e, rules)), page, pageSize, total: count ?? 0 };
+      const [rules, avatars] = await Promise.all([loadBreakRules(), signAvatarPaths(data.map((e) => e.employee?.avatar_path))]);
+      return { data: data.map((e) => toEntryApi(e, rules, new Date(), avatars)), page, pageSize, total: count ?? 0 };
     },
   );
 

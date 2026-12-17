@@ -1,4 +1,6 @@
-import { StyleSheet, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { formatDate, formatMinutes, formatTime } from '../lib/format';
 import type { TimeEntry } from '../lib/types';
 import { colors, spacing } from '../theme';
@@ -7,14 +9,18 @@ import { Pill, StatusBadge } from './StatusBadge';
 import { Text } from './Text';
 
 export function EntryRow({ entry, showDate }: { entry: TimeEntry; showDate?: boolean }) {
+  const router = useRouter();
   const m = entry.metrics;
   const hours = formatMinutes(m.paidMinutes);
   return (
-    <Card
-      style={styles.card}
-      accessible
+    <Pressable
+      onPress={() => router.push({ pathname: '/entry/[id]', params: { id: entry.id } })}
+      accessibilityRole="button"
+      accessibilityHint="Opens the entry details"
+      style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}
       accessibilityLabel={`${formatDate(entry.clockIn)}, ${formatTime(entry.clockIn)} to ${entry.clockOut ? formatTime(entry.clockOut) : 'now'}, ${hours}, ${entry.status}`}
     >
+    <Card style={styles.card}>
       <View style={{ flex: 1, gap: spacing.xs }}>
         {showDate && <Text variant="label" color={colors.muted}>{formatDate(entry.clockIn)}</Text>}
         <Text variant="heading" tabular>
@@ -34,7 +40,9 @@ export function EntryRow({ entry, showDate }: { entry: TimeEntry; showDate?: boo
         <Text variant="title" tabular>{hours}</Text>
         <Text variant="caption" color={colors.muted}>paid</Text>
       </View>
+      <Ionicons name="chevron-forward" size={18} color={colors.muted} />
     </Card>
+    </Pressable>
   );
 }
 

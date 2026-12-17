@@ -15,6 +15,7 @@ export interface Employee {
   name: string;
   role: Role;
   weeklyTargetHours: number;
+  avatarUrl: string | null;
 }
 
 export interface Shift {
@@ -39,7 +40,8 @@ export interface EntryMetrics {
 export interface TimeEntry {
   id: string;
   userId: string;
-  employee?: { id: string; name: string };
+  employee?: { id: string; name: string; avatarUrl: string | null };
+  shift: { id: string; plannedStart: string; plannedEnd: string; location: string } | null;
   clockIn: string;
   clockOut: string | null;
   status: EntryStatus;
@@ -58,12 +60,21 @@ export interface Page<T> {
   total: number;
 }
 
+export interface PersonRef {
+  userId: string;
+  name: string;
+  avatarUrl: string | null;
+}
+
 export interface DashboardKpis {
   clockedInNow: number;
-  clockedIn: { userId: string; name: string; since: string; onBreak: boolean }[];
+  clockedIn: (PersonRef & { since: string; onBreak: boolean })[];
   hoursThisWeek: number;
   overtimeHoursThisWeek: number;
   lateArrivalsToday: number;
+  lateToday: (PersonRef & { entryId: string; clockIn: string; lateMinutes: number })[];
+  hoursByEmployee: (PersonRef & { hours: number; targetHours: number })[];
+  overtimeByEmployee: (PersonRef & { hours: number })[];
 }
 
 export type GroupBy = 'day' | 'week' | 'month';

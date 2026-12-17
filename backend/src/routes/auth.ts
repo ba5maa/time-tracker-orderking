@@ -1,12 +1,12 @@
 import type { FastifyPluginAsync } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { env } from '../config/env.js';
-import { conflict, unauthorized } from '../lib/errors.js';
+import { badRequest, conflict, unauthorized } from '../lib/errors.js';
 import { createAnonClient, supabaseAdmin } from '../lib/supabase.js';
 import { authenticate, currentUser } from '../plugins/auth.js';
 import { ensureProfile } from '../services/profiles.js';
 import { signedAvatarUrl } from '../services/storage.js';
-import { forgotPasswordBody, loginBody, registerBody } from '../schemas/auth.js';
+import { changePasswordBody, forgotPasswordBody, loginBody, registerBody, updateProfileBody } from '../schemas/auth.js';
 import type { Profile } from '../types.js';
 
 // Auth endpoints are brute-force targets: tighter limit than the global one.
@@ -51,6 +51,32 @@ export const authRoutes: FastifyPluginAsync = async (instance) => {
     if (error) req.log.warn({ code: error.code }, 'password reset request failed');
     return { message: 'If that email is registered, a reset link has been sent.' };
   });
+
+  // Only the display name is editable here. Role and weekly target are never accepted from the client.
+  app.patch('/me', { preValidation: authenticate, schema: { body: updateProfileBody } }, async (req) => {
+    const user = currentUser(req);
+    const { error } = await supabaseAdmin.from('profiles').update({ name: req.body.name }).eq('id', user.id);
+    if (error) throw error;
+    return { name: req.body.name };
+  });
+
+  app.post(
+    '/me/password',
+    { ...strictLimit, preValidation: authenticate, schema: { body: changePasswordBody } },
+    async (req) => {
+      const user = currentUser(req);
+      // Re-verify the current password so a stolen token alone cannot change it.
+      const { error: verifyError } = await createAnonClient().auth.signInWithPassword({
+        email: user.email ?? '',
+        password: req.body.currentPassword,
+      });
+      // 400, not 401: the client treats 401 as "session expired" and signs the user out.
+      if (verifyError) throw badRequest('Current password is incorrect');
+      const { error } = await supabaseAdmin.auth.admin.updateUserById(user.id, { password: req.body.newPassword });
+      if (error) throw error;
+      return { message: 'Password updated' };
+    },
+  );
 
   app.get('/me', { preValidation: authenticate }, async (req) => {
     const user = currentUser(req);

@@ -22,7 +22,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [sessionReady, setSessionReady] = useState(false);
   const [me, setMe] = useState<Me | null>(null);
-  const [meLoading, setMeLoading] = useState(false);
+  // The token whose profile lookup has finished. Until it matches the session we are still "loading",
+  // which avoids a one-render flash of "signed out" (and a redirect to /login) right after a page reload.
+  const [resolvedToken, setResolvedToken] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
   // Keep only the session here; no other Supabase calls inside this callback (they can deadlock).
@@ -43,7 +45,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return;
     }
     let cancelled = false;
-    setMeLoading(true);
     api<Me>('/auth/me', { token })
       .then(async (profile) => {
         if (cancelled) return;
@@ -62,7 +63,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setMe(null);
         await supabase.auth.signOut();
       })
-      .finally(() => !cancelled && setMeLoading(false));
+      .finally(() => !cancelled && setResolvedToken(token));
     return () => {
       cancelled = true;
     };
@@ -81,9 +82,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo<AuthValue>(() => {
-    const status: Status = !sessionReady || (session && meLoading) ? 'loading' : session && me ? 'signedIn' : 'signedOut';
+    const status: Status = !sessionReady || (token && resolvedToken !== token) ? 'loading' : session && me ? 'signedIn' : 'signedOut';
     return { status, me, notice, signIn, signOut };
-  }, [sessionReady, session, me, meLoading, notice, signIn, signOut]);
+  }, [sessionReady, session, token, me, resolvedToken, notice, signIn, signOut]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

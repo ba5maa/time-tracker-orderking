@@ -3,6 +3,7 @@
  * Creates temporary users, runs the flow in-process (no network port), then deletes them.
  */
 import { randomUUID } from 'node:crypto';
+import { env } from '../src/config/env.js';
 import { buildApp } from '../src/app.js';
 import { supabaseAdmin } from '../src/lib/supabase.js';
 
@@ -13,7 +14,7 @@ const check = (label: string, ok: boolean, detail = '') => {
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${label}${ok || !detail ? '' : `  -> ${detail}`}`);
 };
 
-async function call(method: 'GET' | 'POST' | 'PATCH', url: string, token?: string, body?: unknown) {
+async function call(method: 'GET' | 'POST' | 'PATCH' | 'DELETE', url: string, token?: string, body?: unknown) {
   const res = await app.inject({
     method,
     url,
@@ -168,8 +169,49 @@ try {
   check('admin lists employees', r.status === 200 && r.json.data.some((p: any) => p.id === emp.id), JSON.stringify(r.json).slice(0, 160));
   check('employee blocked from /employees', (await call('GET', '/employees', emp.token)).status === 403);
 
-  r = await call('GET', '/break-rules', emp.token);
-  check('break rules readable', r.status === 200 && r.json.data.length >= 1);
+  // admin sees the employee's photo (short-lived signed URL, never a public link)
+  const listed = (await call('GET', '/employees', admin.token)).json.data.find((p: any) => p.id === emp.id);
+  check('admin sees employee avatar in /employees', typeof listed?.avatarUrl === 'string' && listed.avatarUrl.includes('token='), JSON.stringify(listed));
+  if (typeof listed?.avatarUrl === 'string') check('signed avatar URL actually serves the image', (await fetch(listed.avatarUrl)).status === 200);
+  const publicUrl = `${env.SUPABASE_URL}/storage/v1/object/public/avatars/${emp.id}/x.png`;
+  check('avatars bucket is not public', (await fetch(publicUrl)).status !== 200);
+  r = await call('GET', `/time-entries?userId=${emp.id}`, admin.token);
+  check('time entries carry employee avatarUrl', r.status === 200 && r.json.data.some((e: any) => typeof e.employee?.avatarUrl === 'string'), JSON.stringify(r.json).slice(0, 200));
+  r = await call('GET', '/reports/dashboard', admin.token);
+  check('dashboard has per-employee lists', r.status === 200 && Array.isArray(r.json.lateToday) && Array.isArray(r.json.hoursByEmployee) && Array.isArray(r.json.overtimeByEmployee), JSON.stringify(r.json).slice(0, 200));
+
+  // remove photo: owner only, idempotent, file really deleted
+  const { data: before } = await supabaseAdmin.from('profiles').select('avatar_path').eq('id', emp.id).single();
+  check('avatar_path stored before delete', !!before?.avatar_path);
+  check('delete avatar needs auth', (await call('DELETE', '/auth/me/avatar')).status === 401);
+  r = await call('DELETE', '/auth/me/avatar', emp.token);
+  check('delete avatar 200', r.status === 200 && r.json.avatarUrl === null, JSON.stringify(r.json));
+  const { data: after } = await supabaseAdmin.from('profiles').select('avatar_path').eq('id', emp.id).single();
+  check('avatar_path cleared', after?.avatar_path === null);
+  const { data: left } = await supabaseAdmin.storage.from('avatars').list(emp.id);
+  check('avatar file removed from storage', (left ?? []).length === 0, JSON.stringify(left));
+  r = await call('GET', '/auth/me', emp.token);
+  check('/auth/me avatarUrl null after delete', r.json.avatarUrl === null);
+  check('delete avatar is idempotent', (await call('DELETE', '/auth/me/avatar', emp.token)).status === 200);
+  r = await call('GET', '/employees', admin.token);
+  check('admin sees no avatar after removal', r.json.data.find((p: any) => p.id === emp.id)?.avatarUrl === null);
+
+  // profile: name + password
+  r = await call('PATCH', '/auth/me', emp.token, { name: '  New Name  ', role: 'admin' });
+  check('rename ok, trims, ignores role', r.status === 200 && r.json.name === 'New Name');
+  const roleNow = (await supabaseAdmin.from('profiles').select('role').eq('id', emp.id).single()).data?.role;
+  check('role unchanged by profile update', roleNow === 'employee', String(roleNow));
+  check('empty name rejected', (await call('PATCH', '/auth/me', emp.token, { name: '   ' })).status === 400);
+  check('short new password rejected', (await call('POST', '/auth/me/password', emp.token, { currentPassword: password, newPassword: 'short' })).status === 400);
+  check('wrong current password rejected', (await call('POST', '/auth/me/password', emp.token, { currentPassword: 'nope-nope-nope', newPassword: 'Another#Pass2027' })).status === 400);
+  r = await call('POST', '/auth/me/password', emp.token, { currentPassword: password, newPassword: 'Another#Pass2027' });
+  check('password change 200', r.status === 200, JSON.stringify(r.json));
+  const empEmail = (await supabaseAdmin.auth.admin.getUserById(emp.id)).data.user?.email ?? '';
+  check('old password no longer works', (await call('POST', '/auth/login', undefined, { email: empEmail, password })).status === 401);
+  check('new password works', (await call('POST', '/auth/login', undefined, { email: empEmail, password: 'Another#Pass2027' })).status === 200);
+
+  r = await call('GET', '/break-rules', other.token);
+  check('break rules readable', r.status === 200 && r.json.data.length >= 1, JSON.stringify(r.json).slice(0, 200));
 } catch (err) {
   failures++;
   console.error('Smoke run crashed:', err instanceof Error ? err.message : err);

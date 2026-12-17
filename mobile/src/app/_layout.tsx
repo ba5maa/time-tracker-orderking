@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from '../auth/AuthContext';
 import { ApiError } from '../lib/api';
+import { colors, fonts } from '../theme';
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -38,6 +39,20 @@ function Navigator() {
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="(auth)" />
         <Stack.Screen name="(tabs)" />
+        {(['shift/[id]', 'entry/[id]'] as const).map((name) => (
+          <Stack.Screen
+            key={name}
+            name={name}
+            options={{
+              headerShown: true,
+              headerBackTitle: 'Back',
+              headerTintColor: colors.primary,
+              headerTitleStyle: { fontFamily: fonts.semibold, color: colors.ink },
+              headerStyle: { backgroundColor: colors.bg },
+              headerShadowVisible: false,
+            }}
+          />
+        ))}
       </Stack>
     </>
   );

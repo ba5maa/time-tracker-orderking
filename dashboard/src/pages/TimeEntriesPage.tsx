@@ -2,6 +2,8 @@ import { useMemo, useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
 import { useApproveEntry, useCorrectEntry, useEmployees, useEntries } from '../api/queries';
 import { useAuth } from '../auth/AuthProvider';
+import { Avatar } from '../components/Avatar';
+import { usePanels } from '../panels/PanelsProvider';
 import {
   Button, Card, EmptyState, ErrorState, Modal, PageHeader, Pill, SelectField, Skeleton, StatusBadge, TextAreaField, TextField,
 } from '../components/ui';
@@ -35,6 +37,7 @@ export function TimeEntriesPage() {
   );
   const q = useEntries(filters);
   const approve = useApproveEntry();
+  const { openTimeline } = usePanels();
 
   const reset = <T,>(set: (v: T) => void) => (v: T) => { set(v); setPage(1); };
   const totalPages = q.data ? Math.max(1, Math.ceil(q.data.total / q.data.pageSize)) : 1;
@@ -84,7 +87,7 @@ export function TimeEntriesPage() {
                       <tr key={i}>{Array.from({ length: 9 }, (_, j) => <td key={j} className="px-4 py-4"><Skeleton className="h-4 w-full" /></td>)}</tr>
                     ))
                   : q.data?.data.map((e) => (
-                      <EntryRow key={e.id} entry={e} isOwn={e.userId === me?.id} onCorrect={() => setEditing(e)} onApprove={() => onApprove(e)} approving={approve.isPending && approve.variables === e.id} />
+                      <EntryRow key={e.id} entry={e} onOpen={() => openTimeline({ userId: e.userId, date: toDateInput(new Date(e.clockIn)), ...(e.employee && { name: e.employee.name, avatarUrl: e.employee.avatarUrl }) })} isOwn={e.userId === me?.id} onCorrect={() => setEditing(e)} onApprove={() => onApprove(e)} approving={approve.isPending && approve.variables === e.id} />
                     ))}
               </tbody>
             </table>
@@ -107,11 +110,16 @@ export function TimeEntriesPage() {
   );
 }
 
-function EntryRow({ entry: e, isOwn, onCorrect, onApprove, approving }: { entry: TimeEntry; isOwn: boolean; onCorrect: () => void; onApprove: () => void; approving: boolean }) {
+function EntryRow({ entry: e, isOwn, onOpen, onCorrect, onApprove, approving }: { entry: TimeEntry; isOwn: boolean; onOpen: () => void; onCorrect: () => void; onApprove: () => void; approving: boolean }) {
   const m = e.metrics;
   return (
-    <tr className="hover:bg-canvas/60">
-      <td className="px-4 py-3 font-semibold">{e.employee?.name ?? 'Unknown'}</td>
+    <tr className="cursor-pointer hover:bg-canvas/60" onClick={onOpen}>
+      <td className="px-4 py-3 font-semibold">
+        <button onClick={(ev) => { ev.stopPropagation(); onOpen(); }} title="View timeline" className="flex items-center gap-2.5 text-left hover:text-brand">
+          <Avatar name={e.employee?.name ?? '?'} src={e.employee?.avatarUrl} size="sm" />
+          {e.employee?.name ?? 'Unknown'}
+        </button>
+      </td>
       <td className="px-4 py-3 whitespace-nowrap">{formatDate(e.clockIn)}</td>
       <td className="px-4 py-3 tabular-nums">{formatTime(e.clockIn)}</td>
       <td className="px-4 py-3 tabular-nums">{e.clockOut ? formatTime(e.clockOut) : <Pill tone="green">Open</Pill>}</td>
@@ -128,7 +136,7 @@ function EntryRow({ entry: e, isOwn, onCorrect, onApprove, approving }: { entry:
         <StatusBadge status={e.status} />
         {e.status === 'corrected' && e.correctionNote && <p className="mt-1 max-w-48 truncate text-xs text-muted" title={e.correctionNote}>{e.correctionNote}</p>}
       </td>
-      <td className="px-4 py-3">
+      <td className="px-4 py-3" onClick={(ev) => ev.stopPropagation()}>
         <div className="flex justify-end gap-2">
           <Button variant="secondary" size="sm" onClick={onCorrect} disabled={isOwn} title={isOwn ? 'You cannot correct your own entry' : undefined}>Correct</Button>
           {e.status !== 'approved' && e.clockOut && (

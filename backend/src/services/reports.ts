@@ -1,6 +1,7 @@
 import { badRequest } from '../lib/errors.js';
 import { supabaseAdmin } from '../lib/supabase.js';
 import type { TimeEntryRow } from '../types.js';
+import { signAvatarPaths } from './avatars.js';
 import { STAFF_ENTRY_SELECT, loadBreakRules } from './entries.js';
 import { computeEntryMetrics } from './timeRules.js';
 
@@ -129,12 +130,24 @@ export async function buildReport(q: {
   };
 }
 
+interface Person {
+  userId: string;
+  name: string;
+  avatarUrl: string | null;
+}
+
 export interface DashboardKpis {
   clockedInNow: number;
-  clockedIn: { userId: string; name: string; since: string; onBreak: boolean }[];
+  clockedIn: (Person & { since: string; onBreak: boolean })[];
   hoursThisWeek: number;
   overtimeHoursThisWeek: number;
   lateArrivalsToday: number;
+  /** Late arrivals today, most late first. */
+  lateToday: (Person & { entryId: string; clockIn: string; lateMinutes: number })[];
+  /** Paid hours per employee this week, highest first. */
+  hoursByEmployee: (Person & { hours: number; targetHours: number })[];
+  /** Overtime hours per employee this week, highest first. */
+  overtimeByEmployee: (Person & { hours: number })[];
 }
 
 export async function buildDashboard(now = new Date()): Promise<DashboardKpis> {
@@ -153,6 +166,14 @@ export async function buildDashboard(now = new Date()): Promise<DashboardKpis> {
   let overtime = 0;
   let lateToday = 0;
   const clockedIn: DashboardKpis['clockedIn'] = [];
+  const lateList: DashboardKpis['lateToday'] = [];
+  const perPerson = new Map<string, Person & { paid: number; overtime: number; target: number }>();
+  const avatars = await signAvatarPaths(entries.map((e) => e.employee?.avatar_path));
+  const person = (e: (typeof entries)[number]): Person => ({
+    userId: e.user_id,
+    name: e.employee?.name ?? 'Unknown',
+    avatarUrl: (e.employee?.avatar_path && avatars.get(e.employee.avatar_path)) || null,
+  });
   for (const e of entries) {
     const m = computeEntryMetrics({
       clockIn: new Date(e.clock_in),
@@ -166,11 +187,17 @@ export async function buildDashboard(now = new Date()): Promise<DashboardKpis> {
     });
     paid += m.paidMinutes;
     overtime += m.overtimeMinutes;
-    if (m.lateMinutes > 0 && e.clock_in.slice(0, 10) === today) lateToday += 1;
+    const acc = perPerson.get(e.user_id) ?? { ...person(e), paid: 0, overtime: 0, target: e.employee?.weekly_target_hours ?? 40 };
+    acc.paid += m.paidMinutes;
+    acc.overtime += m.overtimeMinutes;
+    perPerson.set(e.user_id, acc);
+    if (m.lateMinutes > 0 && e.clock_in.slice(0, 10) === today) {
+      lateToday += 1;
+      lateList.push({ ...person(e), entryId: e.id, clockIn: e.clock_in, lateMinutes: m.lateMinutes });
+    }
     if (!e.clock_out) {
       clockedIn.push({
-        userId: e.user_id,
-        name: e.employee?.name ?? 'Unknown',
+        ...person(e),
         since: e.clock_in,
         onBreak: e.breaks.some((b) => b.end_at === null),
       });
@@ -183,5 +210,13 @@ export async function buildDashboard(now = new Date()): Promise<DashboardKpis> {
     hoursThisWeek: hours(paid),
     overtimeHoursThisWeek: hours(overtime),
     lateArrivalsToday: lateToday,
+    lateToday: lateList.sort((a, b) => b.lateMinutes - a.lateMinutes),
+    hoursByEmployee: [...perPerson.values()]
+      .map(({ paid, overtime: _o, target, ...p }) => ({ ...p, hours: hours(paid), targetHours: target }))
+      .sort((a, b) => b.hours - a.hours),
+    overtimeByEmployee: [...perPerson.values()]
+      .filter((p) => p.overtime > 0)
+      .map(({ paid: _p, overtime, target: _t, ...p }) => ({ ...p, hours: hours(overtime) }))
+      .sort((a, b) => b.hours - a.hours),
   };
 }

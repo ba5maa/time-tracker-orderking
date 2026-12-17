@@ -1,13 +1,4 @@
-import { supabaseAdmin } from '../lib/supabase.js';
-
-const AVATAR_URL_TTL_SECONDS = 3600;
-
-/** Short-lived URL for a private avatar, or null when there is none. */
-export async function signedAvatarUrl(path: string | null): Promise<string | null> {
-  if (!path) return null;
-  const { data } = await supabaseAdmin.storage.from('avatars').createSignedUrl(path, AVATAR_URL_TTL_SECONDS);
-  return data?.signedUrl ?? null;
-}
+export { signedAvatarUrl } from './avatars.js';
 
 export type ImageType = { mime: 'image/jpeg' | 'image/png' | 'image/webp'; ext: 'jpg' | 'png' | 'webp' };
 

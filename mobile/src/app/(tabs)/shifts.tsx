@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
 import { useMemo } from 'react';
-import { RefreshControl, SectionList, StyleSheet, View } from 'react-native';
+import { Pressable, RefreshControl, SectionList, StyleSheet, View } from 'react-native';
 import { useShifts } from '../../api/queries';
 import { Card } from '../../components/Card';
 import { Screen } from '../../components/Screen';
@@ -60,14 +61,18 @@ export default function ShiftsScreen() {
 }
 
 function ShiftRow({ shift }: { shift: Shift }) {
+  const router = useRouter();
   const cancelled = shift.status === 'cancelled';
   const minutes = (Date.parse(shift.plannedEnd) - Date.parse(shift.plannedStart)) / 60_000;
   return (
-    <Card
-      style={[styles.row, cancelled && { opacity: 0.6 }]}
-      accessible
+    <Pressable
+      onPress={() => router.push({ pathname: '/shift/[id]', params: { id: shift.id } })}
+      accessibilityRole="button"
+      accessibilityHint="Opens the shift details"
       accessibilityLabel={`${formatTime(shift.plannedStart)} to ${formatTime(shift.plannedEnd)}, ${shift.location || 'no location'}${cancelled ? ', cancelled' : ''}`}
+      style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}
     >
+    <Card style={[styles.row, cancelled && { opacity: 0.6 }]}>
       <View style={styles.time}>
         <Text variant="heading" tabular style={cancelled && { textDecorationLine: 'line-through' }}>{formatTime(shift.plannedStart)}</Text>
         <Text variant="caption" color={colors.muted} tabular>to {formatTime(shift.plannedEnd)}</Text>
@@ -79,8 +84,9 @@ function ShiftRow({ shift }: { shift: Shift }) {
         </View>
         <Text variant="caption" color={colors.muted}>{formatMinutes(minutes)} shift</Text>
       </View>
-      {cancelled && <Pill tone="danger" label="Cancelled" />}
+      {cancelled ? <Pill tone="danger" label="Cancelled" /> : <Ionicons name="chevron-forward" size={18} color={colors.muted} />}
     </Card>
+    </Pressable>
   );
 }
 

@@ -23,7 +23,7 @@ export const setUnauthorizedHandler = (fn: (() => void) | null) => {
 };
 
 interface RequestOptions {
-  method?: 'GET' | 'POST' | 'PATCH';
+  method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
   body?: unknown;
   form?: FormData;
   /** Skip the Authorization header and the auto-logout on 401 (login, register, ...). */

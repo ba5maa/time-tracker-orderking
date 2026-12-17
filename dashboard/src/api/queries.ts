@@ -44,11 +44,25 @@ export const useCorrectEntry = () =>
   useInvalidating(
     (v: { id: string; clockIn?: string; clockOut?: string; note: string }) =>
       api<TimeEntry>(`/time-entries/${v.id}`, { method: 'PATCH', body: { clockIn: v.clockIn, clockOut: v.clockOut, note: v.note } }),
-    [['entries'], ['dashboard'], ['report']],
+    [['entries'], ['dashboard'], ['report'], ['day-entries']],
   );
 
 export const useApproveEntry = () =>
-  useInvalidating((id: string) => api<TimeEntry>(`/time-entries/${id}/approve`, { method: 'PATCH' }), [['entries'], ['dashboard']]);
+  useInvalidating((id: string) => api<TimeEntry>(`/time-entries/${id}/approve`, { method: 'PATCH' }), [['entries'], ['dashboard'], ['day-entries']]);
+
+/** One employee's entries and shifts for a day (ISO range [from, to)). Powers the timeline panel. */
+export const useDayEntries = (userId: string, from: string, to: string) =>
+  useQuery({
+    queryKey: ['day-entries', userId, from, to],
+    queryFn: async () => (await api<Page<TimeEntry>>(`/time-entries${qs({ userId, from, to, pageSize: 20 })}`)).data,
+    refetchInterval: 30_000,
+  });
+
+export const useDayShifts = (userId: string, from: string, to: string) =>
+  useQuery({
+    queryKey: ['day-shifts', userId, from, to],
+    queryFn: async () => (await api<{ data: Shift[] }>(`/shifts${qs({ userId, from, to })}`)).data,
+  });
 
 /** Shifts whose start falls in [from, to). Pass the viewer's local week for a correct planner. */
 export const useShifts = (from: string, to: string) =>
@@ -62,7 +76,7 @@ export const useCreateShift = () =>
   useInvalidating(
     (v: { userId: string; plannedStart: string; plannedEnd: string; location: string }) =>
       api<Shift>('/shifts', { method: 'POST', body: v }),
-    [['shifts']],
+    [['shifts'], ['day-shifts']],
   );
 
 export const useUpdateShift = () =>
@@ -71,7 +85,7 @@ export const useUpdateShift = () =>
       const { id, ...body } = v;
       return api<Shift>(`/shifts/${id}`, { method: 'PATCH', body });
     },
-    [['shifts']],
+    [['shifts'], ['day-shifts']],
   );
 
 export interface ReportParams {

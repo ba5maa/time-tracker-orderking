@@ -20,6 +20,8 @@ interface AuthContextValue {
   signIn: (email: string, password: string) => Promise<void>;
   register: (name: string, email: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
+  /** Changes the password, then signs in again with it (the server revokes the old session). */
+  changePassword: (email: string, currentPassword: string, newPassword: string) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -31,6 +33,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<Status>('loading');
   const [notice, setNotice] = useState<string | null>(null);
   const sessionRef = useRef<Session | null>(null);
+  // While the password is being rotated, a 401 is expected and must not sign the user out.
+  const rotatingRef = useRef(false);
 
   const endSession = useCallback(
     async (message: string | null) => {
@@ -69,7 +73,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // The API rejected our token: sign out.
   useEffect(() => {
-    setUnauthorizedHandler(() => void endSession('Your session expired. Please sign in again.'));
+    setUnauthorizedHandler(() => {
+      if (!rotatingRef.current) void endSession('Your session expired. Please sign in again.');
+    });
     return () => setUnauthorizedHandler(null);
   }, [endSession]);
 
@@ -111,6 +117,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signIn: (email, password) => signInWith('/auth/login', { email, password }),
       register: (name, email, password) => signInWith('/auth/register', { name, email, password }),
       signOut: () => endSession(null),
+      changePassword: async (email, currentPassword, newPassword) => {
+        rotatingRef.current = true;
+        try {
+          await request('/auth/me/password', { method: 'POST', body: { currentPassword, newPassword } });
+          try {
+            await signInWith('/auth/login', { email, password: newPassword });
+          } catch {
+            await endSession('Your password was changed. Please sign in with the new one.');
+          }
+        } finally {
+          rotatingRef.current = false;
+        }
+      },
     }),
     [status, notice, signInWith, endSession],
   );

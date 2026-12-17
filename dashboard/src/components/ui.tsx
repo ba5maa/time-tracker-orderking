@@ -157,3 +157,61 @@ export function PageHeader({ title, subtitle, actions }: { title: string; subtit
     </div>
   );
 }
+
+/* ---------- Refresh icon button ---------- */
+export function RefreshButton({ onClick, loading, label = 'Refresh' }: { onClick: () => void; loading: boolean; label?: string }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      title={label}
+      aria-label={label}
+      aria-busy={loading}
+      className="grid size-9 place-items-center rounded-lg border border-line bg-surface text-navy transition-colors hover:bg-canvas"
+    >
+      <svg aria-hidden viewBox="0 0 24 24" className={cx('size-[18px]', loading && 'animate-spin')} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M20 12a8 8 0 11-2.34-5.66M20 4v5h-5" />
+      </svg>
+    </button>
+  );
+}
+
+/* ---------- Side panel ---------- */
+export function SidePanel({
+  title, onClose, children, level = 1, closeOnEscape = true,
+}: { title: string; onClose: () => void; children: ReactNode; level?: number; closeOnEscape?: boolean }) {
+  useEffect(() => {
+    if (!closeOnEscape) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [onClose, closeOnEscape]);
+
+  return (
+    <div className="fixed inset-0" style={{ zIndex: 50 + level * 10 }}>
+      <div className="absolute inset-0 bg-navy/40" onMouseDown={onClose} aria-hidden />
+      <aside
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        className="absolute inset-y-0 right-0 flex w-full max-w-md flex-col bg-surface shadow-2xl sm:rounded-l-2xl"
+      >
+        {children}
+      </aside>
+    </div>
+  );
+}
+
+export function PanelCloseButton({ onClose, back }: { onClose: () => void; back?: boolean }) {
+  return (
+    <button
+      type="button"
+      onClick={onClose}
+      aria-label={back ? 'Back' : 'Close panel'}
+      title={back ? 'Back' : 'Close'}
+      className="grid size-9 shrink-0 place-items-center rounded-lg text-muted hover:bg-canvas hover:text-navy"
+    >
+      {back ? '←' : <span className="text-xl leading-none">×</span>}
+    </button>
+  );
+}
