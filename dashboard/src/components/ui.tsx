@@ -176,7 +176,7 @@ export function RefreshButton({ onClick, loading, label = 'Refresh' }: { onClick
   );
 }
 
-/* ---------- Side panel ---------- */
+/* ---------- Centered detail dialog ---------- */
 export function SidePanel({
   title, onClose, children, level = 1, closeOnEscape = true,
 }: { title: string; onClose: () => void; children: ReactNode; level?: number; closeOnEscape?: boolean }) {
@@ -188,13 +188,13 @@ export function SidePanel({
   }, [onClose, closeOnEscape]);
 
   return (
-    <div className="fixed inset-0" style={{ zIndex: 50 + level * 10 }}>
+    <div className="fixed inset-0 grid place-items-center p-4" style={{ zIndex: 50 + level * 10 }}>
       <div className="absolute inset-0 bg-navy/40" onMouseDown={onClose} aria-hidden />
       <aside
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="absolute inset-y-0 right-0 flex w-full max-w-md flex-col bg-surface shadow-2xl sm:rounded-l-2xl"
+        className="relative flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl bg-surface shadow-2xl"
       >
         {children}
       </aside>
