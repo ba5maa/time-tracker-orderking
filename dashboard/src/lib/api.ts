@@ -37,7 +37,7 @@ export async function api<T>(path: string, opts: Options = {}): Promise<T> {
   }
 
   const text = await res.text();
-  let json: unknown = null;
+  let json: unknown;
   try {
     json = text ? JSON.parse(text) : null;
   } catch {

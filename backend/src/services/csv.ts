@@ -11,7 +11,10 @@ function escapeCell(value: string | number): string {
   return /[",\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 }
 
+/** Byte-order mark so Excel reads the file as UTF-8 (Arabic names). */
+const BOM = String.fromCharCode(0xfeff);
+
 export function toCsv(header: readonly string[], rows: readonly (readonly (string | number)[])[]): string {
   const lines = [header, ...rows].map((r) => r.map(escapeCell).join(','));
-  return `﻿${lines.join('\r\n')}\r\n`; // BOM so Excel reads UTF-8 (Arabic names) correctly
+  return BOM + lines.join('\r\n') + '\r\n';
 }

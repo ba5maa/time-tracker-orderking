@@ -11,7 +11,8 @@
     "test": "vitest run",
     "seed": "tsx scripts/seed.ts",
     "doctor": "tsx scripts/doctor.ts",
-    "smoke": "tsx scripts/smoke.ts"
+    "smoke": "tsx scripts/smoke.ts",
+    "lint": "eslint ."
   },
   "dependencies": {
     "@fastify/cors": "^11.4.3",
@@ -26,10 +27,16 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@types/node": "^26.6.12",
     "@types/ws": "^8.18.2",
+    "eslint": "^10.17.0",
     "tsx": "^4.23.16",
-    "typescript": "^7.0.2",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.76.0",
     "vitest": "^4.1.12"
+  },
+  "engines": {
+    "node": ">=22.13"
   }
 }

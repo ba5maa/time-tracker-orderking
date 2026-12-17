@@ -64,7 +64,6 @@ const PEOPLE: Person[] = [
   { key: 'karim.mansour', name: 'Karim Mansour', role: 'employee', weeklyHours: 40, location: 'Giza - Dokki Branch', startHour: 8, latePct: 0.25, overtimePct: 0.35 },
 ];
 const emailOf = (p: Person) => `${p.key}@${DOMAIN}`;
-const employees = PEOPLE.filter((p) => p.role === 'employee');
 
 const CORRECTION_NOTES = [
   'Forgot to clock out; adjusted to the end of the shift.',

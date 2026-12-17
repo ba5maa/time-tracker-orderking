@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- test script reads untyped JSON responses */
 /**
  * End-to-end check of the time-tracking API against the real database.
  * Creates temporary users, runs the flow in-process (no network port), then deletes them.

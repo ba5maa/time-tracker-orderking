@@ -66,7 +66,7 @@ export async function request<T>(path: string, opts: RequestOptions = {}): Promi
   }
 
   const text = await res.text();
-  let json: unknown = null;
+  let json: unknown;
   try {
     json = text ? JSON.parse(text) : null;
   } catch {
