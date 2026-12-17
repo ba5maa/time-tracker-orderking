@@ -49,7 +49,7 @@ async function hasOverlap(userId: string, start: string, end: string, excludeId?
 
 export const shiftRoutes: FastifyPluginAsync = async (instance) => {
   const app = instance.withTypeProvider<ZodTypeProvider>();
-  app.addHook('preHandler', authenticate);
+  app.addHook('preValidation', authenticate);
 
   app.get('/my', { schema: { querystring: myShiftsQuery } }, async (req) => {
     const user = currentUser(req);
@@ -69,7 +69,7 @@ export const shiftRoutes: FastifyPluginAsync = async (instance) => {
 
   app.get(
     '/',
-    { preHandler: requireStaff, schema: { querystring: listShiftsQuery } },
+    { preValidation: requireStaff, schema: { querystring: listShiftsQuery } },
     async (req) => {
       const { userId, weekStart } = req.query;
       let q = supabaseAdmin
@@ -90,7 +90,7 @@ export const shiftRoutes: FastifyPluginAsync = async (instance) => {
 
   app.post(
     '/',
-    { preHandler: requireStaff, schema: { body: createShiftBody } },
+    { preValidation: requireStaff, schema: { body: createShiftBody } },
     async (req, reply) => {
       const b = req.body;
       const { data: target } = await supabaseAdmin
@@ -119,7 +119,7 @@ export const shiftRoutes: FastifyPluginAsync = async (instance) => {
 
   app.patch(
     '/:id',
-    { preHandler: requireStaff, schema: { params: idParams, body: updateShiftBody } },
+    { preValidation: requireStaff, schema: { params: idParams, body: updateShiftBody } },
     async (req) => {
       const { id } = req.params;
       const b = req.body;

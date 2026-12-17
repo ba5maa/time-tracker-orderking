@@ -1,4 +1,5 @@
 import cors from '@fastify/cors';
+import multipart from '@fastify/multipart';
 import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
 import Fastify, { type FastifyError, type FastifyInstance } from 'fastify';
@@ -10,7 +11,11 @@ import {
 import { env } from './config/env.js';
 import { AppError, errorBody } from './lib/errors.js';
 import { authRoutes } from './routes/auth.js';
+import { avatarRoutes } from './routes/avatar.js';
+import { breakRoutes } from './routes/breaks.js';
+import { reportRoutes } from './routes/reports.js';
 import { shiftRoutes } from './routes/shifts.js';
+import { timeEntryRoutes } from './routes/timeEntries.js';
 
 export async function buildApp(): Promise<FastifyInstance> {
   const app = Fastify({
@@ -25,12 +30,21 @@ export async function buildApp(): Promise<FastifyInstance> {
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
   app.decorateRequest('user', null);
+  app.addContentTypeParser('application/json', { parseAs: 'string' }, (_req, body, done) => {
+    if (body === '') return done(null, undefined);
+    try {
+      done(null, JSON.parse(body as string));
+    } catch {
+      done(new AppError(400, 'Malformed JSON body'), undefined);
+    }
+  });
 
   await app.register(helmet);
   await app.register(cors, {
     origin: env.CORS_ORIGINS,
     methods: ['GET', 'POST', 'PATCH', 'OPTIONS'],
   });
+  await app.register(multipart, { limits: { fileSize: 2 * 1024 * 1024, files: 1, fields: 5 } });
   await app.register(rateLimit, { max: 120, timeWindow: '1 minute' });
 
   app.setErrorHandler((error: FastifyError | AppError, request, reply) => {
@@ -57,7 +71,11 @@ export async function buildApp(): Promise<FastifyInstance> {
   app.get('/health', async () => ({ status: 'ok' }));
 
   await app.register(authRoutes, { prefix: '/auth' });
+  await app.register(avatarRoutes, { prefix: '/auth' });
+  await app.register(reportRoutes, { prefix: '/reports' });
   await app.register(shiftRoutes, { prefix: '/shifts' });
+  await app.register(timeEntryRoutes, { prefix: '/time-entries' });
+  await app.register(breakRoutes);
 
   return app;
 }

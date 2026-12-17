@@ -5,6 +5,7 @@ import { conflict, unauthorized } from '../lib/errors.js';
 import { createAnonClient, supabaseAdmin } from '../lib/supabase.js';
 import { authenticate, currentUser } from '../plugins/auth.js';
 import { ensureProfile } from '../services/profiles.js';
+import { signedAvatarUrl } from '../services/storage.js';
 import { forgotPasswordBody, loginBody, registerBody } from '../schemas/auth.js';
 import type { Profile } from '../types.js';
 
@@ -51,7 +52,7 @@ export const authRoutes: FastifyPluginAsync = async (instance) => {
     return { message: 'If that email is registered, a reset link has been sent.' };
   });
 
-  app.get('/me', { preHandler: authenticate }, async (req) => {
+  app.get('/me', { preValidation: authenticate }, async (req) => {
     const user = currentUser(req);
     const { data, error } = await supabaseAdmin
       .from('profiles')
@@ -65,7 +66,7 @@ export const authRoutes: FastifyPluginAsync = async (instance) => {
       name: data.name,
       role: data.role,
       weeklyTargetHours: data.weekly_target_hours,
-      avatarPath: data.avatar_path,
+      avatarUrl: await signedAvatarUrl(data.avatar_path),
       createdAt: data.created_at,
     };
   });

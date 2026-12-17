@@ -27,3 +27,39 @@ export interface AuthUser {
   name: string;
   role: UserRole;
 }
+
+export interface BreakRule {
+  id: string;
+  min_work_minutes: number;
+  required_break_minutes: number;
+}
+
+export interface BreakRow {
+  id: string;
+  time_entry_id: string;
+  start_at: string;
+  end_at: string | null;
+}
+
+export interface ShiftRef {
+  id: string;
+  planned_start: string;
+  planned_end: string;
+  location: string;
+}
+
+export interface TimeEntryRow {
+  id: string;
+  user_id: string;
+  shift_id: string | null;
+  clock_in: string;
+  clock_out: string | null;
+  status: EntryStatus;
+  corrected_by: string | null;
+  correction_note: string | null;
+  approved_by: string | null;
+  approved_at: string | null;
+  breaks: BreakRow[];
+  shift: ShiftRef | null;
+  employee?: { id: string; name: string } | null;
+}
