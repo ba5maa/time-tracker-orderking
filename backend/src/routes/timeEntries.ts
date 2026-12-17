@@ -109,7 +109,8 @@ export const timeEntryRoutes: FastifyPluginAsync = async (instance) => {
   /** The caller's currently open entry, or null. Lets the app resume its timer. */
   app.get('/current', async (req) => {
     const open = await findOpenEntry(currentUser(req).id);
-    return { data: open ? toEntryApi(open, await loadBreakRules()) : null };
+    // serverTime lets the app run its live timer on the server's clock, not the phone's.
+    return { data: open ? toEntryApi(open, await loadBreakRules()) : null, serverTime: new Date().toISOString() };
   });
 
   app.post('/:id/breaks', { schema: { params: idParams } }, async (req, reply) => {

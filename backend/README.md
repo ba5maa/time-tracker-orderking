@@ -27,3 +27,9 @@ Scripts: `dev`, `build`, `start`, `typecheck`, `test`, `seed`.
 | Other employees | omar.farouk / mariam.nabil / youssef.ibrahim / nour.elsayed / karim.mansour @orderking.test |
 
 Run migrations `0001_schema.sql` then `0002_grants.sql` first.
+
+## Reports use UTC
+`/reports/summary`, `/reports/export` and `/reports/dashboard` group days, weeks (Monday start) and
+months in **UTC**, and `from`/`to` are UTC dates. Cairo is UTC+2/+3, so an entry made between
+midnight and 02:00/03:00 Cairo time is counted on the previous UTC day. This is intentional and
+consistent across the summary, the CSV export and the dashboard KPIs.
