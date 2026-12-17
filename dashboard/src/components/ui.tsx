@@ -118,7 +118,7 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
       >
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-lg font-bold">{title}</h2>
-          <button onClick={onClose} aria-label="Close" className="rounded-md px-2 py-1 text-xl leading-none text-muted hover:bg-canvas">×</button>
+          <button onClick={onClose} aria-label="Close dialog" className="rounded-md px-2 py-1 text-xl leading-none text-muted hover:bg-canvas">×</button>
         </div>
         {children}
       </div>
