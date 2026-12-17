@@ -11,6 +11,9 @@ export const listShiftsQuery = z.object({
   userId: z.uuid().optional(),
   /** Any date inside the week; the week is Monday 00:00 UTC to the next Monday. */
   weekStart: z.iso.date().optional(),
+  /** Exact range on planned_start; takes precedence over weekStart. Lets clients use their local week. */
+  from: isoDateTime.optional(),
+  to: isoDateTime.optional(),
 });
 
 export const createShiftBody = z

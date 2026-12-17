@@ -12,6 +12,7 @@ import { env } from './config/env.js';
 import { AppError, errorBody } from './lib/errors.js';
 import { authRoutes } from './routes/auth.js';
 import { avatarRoutes } from './routes/avatar.js';
+import { employeeRoutes } from './routes/employees.js';
 import { breakRoutes } from './routes/breaks.js';
 import { reportRoutes } from './routes/reports.js';
 import { shiftRoutes } from './routes/shifts.js';
@@ -73,6 +74,7 @@ export async function buildApp(): Promise<FastifyInstance> {
   await app.register(authRoutes, { prefix: '/auth' });
   await app.register(avatarRoutes, { prefix: '/auth' });
   await app.register(reportRoutes, { prefix: '/reports' });
+  await app.register(employeeRoutes, { prefix: '/employees' });
   await app.register(shiftRoutes, { prefix: '/shifts' });
   await app.register(timeEntryRoutes, { prefix: '/time-entries' });
   await app.register(breakRoutes);

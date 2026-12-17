@@ -71,14 +71,17 @@ export const shiftRoutes: FastifyPluginAsync = async (instance) => {
     '/',
     { preValidation: requireStaff, schema: { querystring: listShiftsQuery } },
     async (req) => {
-      const { userId, weekStart } = req.query;
+      const { userId, weekStart, from, to } = req.query;
       let q = supabaseAdmin
         .from('shifts')
         .select(COLUMNS)
         .order('planned_start', { ascending: true })
         .limit(MAX_ROWS);
       if (userId) q = q.eq('user_id', userId);
-      if (weekStart) {
+      if (from || to) {
+        if (from) q = q.gte('planned_start', from);
+        if (to) q = q.lt('planned_start', to);
+      } else if (weekStart) {
         const { start, end } = weekRange(weekStart);
         q = q.gte('planned_start', start.toISOString()).lt('planned_start', end.toISOString());
       }

@@ -164,6 +164,10 @@ try {
   check('avatar >2MB over real HTTP -> 413 (not stored truncated)', big.status === 413, `${big.status} ${await big.text()}`);
   check('avatar needs auth', (await app.inject({ method: 'POST', url: '/auth/me/avatar' })).statusCode === 401);
 
+  r = await call('GET', '/employees', admin.token);
+  check('admin lists employees', r.status === 200 && r.json.data.some((p: any) => p.id === emp.id), JSON.stringify(r.json).slice(0, 160));
+  check('employee blocked from /employees', (await call('GET', '/employees', emp.token)).status === 403);
+
   r = await call('GET', '/break-rules', emp.token);
   check('break rules readable', r.status === 200 && r.json.data.length >= 1);
 } catch (err) {
