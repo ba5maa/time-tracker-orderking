@@ -154,6 +154,14 @@ try {
   check('avatar rejects non-image disguised as png', r.status === 400, JSON.stringify(r.json));
   r = await upload(emp.token, 'big.png', Buffer.concat([png, Buffer.alloc(3 * 1024 * 1024)]), 'image/png');
   check('avatar rejects >2MB', r.status === 413, JSON.stringify(r.json));
+  // Over a real socket the body streams in chunks; an oversize file must be rejected, not stored truncated.
+  await app.listen({ port: 0, host: '127.0.0.1' });
+  const addr = app.server.address();
+  const base = typeof addr === 'object' && addr ? `http://127.0.0.1:${addr.port}` : '';
+  const form = new FormData();
+  form.append('file', new Blob([png, new Uint8Array(3 * 1024 * 1024)], { type: 'image/png' }), 'big.png');
+  const big = await fetch(`${base}/auth/me/avatar`, { method: 'POST', headers: { authorization: `Bearer ${emp.token}` }, body: form });
+  check('avatar >2MB over real HTTP -> 413 (not stored truncated)', big.status === 413, `${big.status} ${await big.text()}`);
   check('avatar needs auth', (await app.inject({ method: 'POST', url: '/auth/me/avatar' })).statusCode === 401);
 
   r = await call('GET', '/break-rules', emp.token);

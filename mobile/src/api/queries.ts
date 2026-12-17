@@ -1,3 +1,4 @@
+import { File } from 'expo-file-system';
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { request } from '../lib/api';
 import { addDays, startOfLocalDay } from '../lib/format';
@@ -88,11 +89,11 @@ export const useEndBreak = () =>
 export function useUploadAvatar() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (asset: { uri: string; mimeType?: string | undefined }) => {
-      const type = asset.mimeType ?? 'image/jpeg';
+    mutationFn: async (fileUri: string) => {
       const form = new FormData();
-      // React Native's FormData accepts { uri, name, type } for files.
-      form.append('file', { uri: asset.uri, name: `avatar.${type.split('/')[1] ?? 'jpg'}`, type } as unknown as Blob);
+      // Expo's fetch (SDK 52+) does not support React Native's legacy { uri, name, type } form part;
+      // it needs a Blob-like value. expo-file-system's File is one, and carries name + type.
+      form.append('file', new File(fileUri) as unknown as Blob);
       return request<{ avatarUrl: string | null }>('/auth/me/avatar', { method: 'POST', form });
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: keys.me }),

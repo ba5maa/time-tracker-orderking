@@ -1,4 +1,5 @@
 import { API_URL, REQUEST_TIMEOUT_MS } from '../config';
+import { devLog } from './log';
 
 /** Matches the backend's { statusCode, error, message } error format. */
 export class ApiError extends Error {
@@ -47,7 +48,19 @@ export async function request<T>(path: string, opts: RequestOptions = {}): Promi
     });
   } catch (err) {
     const timedOut = err instanceof Error && err.name === 'AbortError';
-    throw new ApiError(0, timedOut ? 'The server took too long to respond.' : 'Cannot reach the server. Check your connection.');
+    devLog(`${opts.method ?? 'GET'} ${path} network error:`, err instanceof Error ? err.message : err);
+    const detail = err instanceof Error ? err.message : String(err);
+    // Only genuine connectivity failures get the "check your connection" text; anything else
+    // (e.g. the request could not be built) shows its real reason instead of misleading the user.
+    const looksLikeNetwork = /network request failed|failed to fetch|internet|offline|connection|timed out|econn|enotfound/i.test(detail);
+    throw new ApiError(
+      0,
+      timedOut
+        ? 'The server took too long to respond.'
+        : looksLikeNetwork
+          ? 'Cannot reach the server. Check your connection.'
+          : `The request could not be sent: ${detail}`,
+    );
   } finally {
     clearTimeout(timer);
   }
@@ -61,6 +74,7 @@ export async function request<T>(path: string, opts: RequestOptions = {}): Promi
   }
 
   if (!res.ok) {
+    devLog(`${opts.method ?? 'GET'} ${path} -> ${res.status}`, text.slice(0, 200));
     if (res.status === 401 && !opts.public) onUnauthorized?.();
     const message =
       typeof json === 'object' && json !== null && typeof (json as { message?: unknown }).message === 'string'

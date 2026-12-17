@@ -1,9 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
-import * as ImagePicker from 'expo-image-picker';
 import { Alert, StyleSheet, View } from 'react-native';
-import { useMe, useUploadAvatar } from '../../api/queries';
+import { useMe } from '../../api/queries';
 import { useAuth } from '../../auth/AuthContext';
 import { Avatar } from '../../components/Avatar';
+import { FormError, FormNotice } from '../../components/AuthScreen';
 import { Button } from '../../components/Button';
 import { Card } from '../../components/Card';
 import { Screen } from '../../components/Screen';
@@ -11,39 +11,14 @@ import { Skeleton } from '../../components/Skeleton';
 import { ErrorState } from '../../components/StateViews';
 import { Pill } from '../../components/StatusBadge';
 import { Text } from '../../components/Text';
+import { useAvatarPicker } from '../../hooks/useAvatarPicker';
 import { ApiError } from '../../lib/api';
 import { colors, spacing } from '../../theme';
-
-const MAX_BYTES = 2 * 1024 * 1024;
 
 export default function ProfileScreen() {
   const { signOut } = useAuth();
   const me = useMe();
-  const upload = useUploadAvatar();
-
-  async function pickPhoto() {
-    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!perm.granted) {
-      Alert.alert('Permission needed', 'Allow photo access in Settings to choose a profile picture.');
-      return;
-    }
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
-      allowsEditing: true,
-      aspect: [1, 1],
-      quality: 0.6, // keeps the upload comfortably under the 2 MB server limit
-    });
-    const asset = result.canceled ? null : result.assets[0];
-    if (!asset) return;
-    if (asset.fileSize && asset.fileSize > MAX_BYTES) {
-      Alert.alert('Image too large', 'Please choose an image under 2 MB.');
-      return;
-    }
-    upload.mutate(
-      { uri: asset.uri, mimeType: asset.mimeType },
-      { onError: (e) => Alert.alert('Upload failed', e instanceof ApiError ? e.message : 'Please try again.') },
-    );
-  }
+  const avatar = useAvatarPicker();
 
   function confirmSignOut() {
     Alert.alert('Sign out?', 'You will need to sign in again.', [
@@ -79,9 +54,13 @@ export default function ProfileScreen() {
         <Button
           label={u.avatarUrl ? 'Change photo' : 'Add photo'}
           variant="ghost"
-          onPress={() => void pickPhoto()}
-          loading={upload.isPending}
+          onPress={() => void avatar.pick()}
+          loading={avatar.uploading}
         />
+        <View style={{ alignSelf: 'stretch' }}>
+          <FormError message={avatar.error} />
+          <FormNotice message={avatar.done ? 'Profile photo updated.' : null} />
+        </View>
         <Text variant="title">{u.name}</Text>
         <Pill tone="neutral" label={u.role.charAt(0).toUpperCase() + u.role.slice(1)} />
       </View>
