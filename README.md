@@ -115,10 +115,6 @@ npm run smoke     # end-to-end API check against the real database (temporary us
 - **Walkthrough (4 to 5 min, English):** [Watch on Google Drive](https://drive.google.com/file/d/1oRXlHL1HwSnBaRflAllGnNDH_047yrf-/view?usp=drivesdk)
 - **Mobile Application Strength Showcase (2 to 3 min, English):** [Watch on Google Drive](https://drive.google.com/file/d/1En6biN3fn7yQ86nsNQb6oR9V2mRqtkvj/view?usp=drivesdk)
 
-## Demo and hand-in
-- [Walkthrough and Strength Showcase video scripts](docs/video-scripts.md)
-- [Hand-in checklist](docs/hand-in-checklist.md)
-
 ## Future work
 - **Correction requests:** let an employee send a message plus proposed clock-in/out times for an entry or a forgotten clock-in; admins see pending requests in the dashboard and approve (which applies the correction with the message as the note) or reject. Needs a `correction_requests` table with RLS, API routes, a History button on mobile and a pending queue on the dashboard.
 - Dark/light theme, push notifications for shifts and approvals, and Realtime updates in the dashboard (it polls every 30 s today).
