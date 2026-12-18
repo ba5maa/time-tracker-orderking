@@ -112,8 +112,8 @@ npm run smoke     # end-to-end API check against the real database (temporary us
 ```
 
 ## Videos
-- **Walkthrough (4 to 5 min, English):** TODO: add the link after uploading.
-- **Mobile Application Strength Showcase (2 to 3 min, English):** TODO: add the link after uploading.
+- **Walkthrough (4 to 5 min, English):** [Watch on Google Drive](https://drive.google.com/file/d/1oRXlHL1HwSnBaRflAllGnNDH_047yrf-/view?usp=drivesdk)
+- **Mobile Application Strength Showcase (2 to 3 min, English):** [Watch on Google Drive](https://drive.google.com/file/d/1En6biN3fn7yQ86nsNQb6oR9V2mRqtkvj/view?usp=drivesdk)
 
 ## Demo and hand-in
 - [Walkthrough and Strength Showcase video scripts](docs/video-scripts.md)
