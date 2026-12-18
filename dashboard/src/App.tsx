@@ -1,9 +1,10 @@
 import { lazy, Suspense } from 'react';
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useAuth } from './auth/AuthProvider';
 import { Skeleton } from './components/ui';
 import { AppLayout } from './layout/AppLayout';
 import { LoginPage } from './pages/LoginPage';
+import { ResetPasswordPage } from './pages/ResetPasswordPage';
 
 // Pages load on demand so the first screen ships less JavaScript.
 const DashboardPage = lazy(() => import('./pages/DashboardPage').then((m) => ({ default: m.DashboardPage })));
@@ -16,6 +17,10 @@ function PageFallback() {
 
 export function App() {
   const { status } = useAuth();
+  const { pathname } = useLocation();
+
+  // Public: reachable signed in or out, and before the session check finishes.
+  if (pathname === '/reset-password') return <ResetPasswordPage />;
 
   if (status === 'loading') {
     return (

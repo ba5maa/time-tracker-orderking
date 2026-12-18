@@ -5,6 +5,7 @@
  */
 import { randomUUID } from 'node:crypto';
 import { env } from '../src/config/env.js';
+import { createAnonClient } from '../src/lib/supabase.js';
 import { buildApp } from '../src/app.js';
 import { supabaseAdmin } from '../src/lib/supabase.js';
 
@@ -211,7 +212,22 @@ try {
   check('old password no longer works', (await call('POST', '/auth/login', undefined, { email: empEmail, password })).status === 401);
   check('new password works', (await call('POST', '/auth/login', undefined, { email: empEmail, password: 'Another#Pass2027' })).status === 200);
 
-  r = await call('GET', '/break-rules', other.token);
+  // password reset via emailed link (recovery session)
+  const resetEmail = (await supabaseAdmin.auth.admin.getUserById(other.id)).data.user?.email ?? '';
+  const link = await supabaseAdmin.auth.admin.generateLink({ type: 'recovery', email: resetEmail });
+  const rec = await createAnonClient().auth.verifyOtp({ type: 'recovery', token_hash: link.data.properties?.hashed_token ?? '' });
+  const recToken = rec.data.session?.access_token ?? '';
+  check('recovery session obtained', recToken.length > 20, rec.error?.message);
+  check('reset: short password rejected', (await call('POST', '/auth/reset-password', undefined, { accessToken: recToken, newPassword: 'short' })).status === 400);
+  check('reset: garbage token rejected', (await call('POST', '/auth/reset-password', undefined, { accessToken: 'x'.repeat(40), newPassword: 'Reset#Pass2027' })).status === 400);
+  check('reset: a normal login token is refused', (await call('POST', '/auth/reset-password', undefined, { accessToken: other.token, newPassword: 'Reset#Pass2027' })).status === 400);
+  r = await call('POST', '/auth/reset-password', undefined, { accessToken: recToken, newPassword: 'Reset#Pass2027' });
+  check('reset: recovery token sets a new password', r.status === 200, JSON.stringify(r.json));
+  check('reset: new password works, old one does not',
+    (await call('POST', '/auth/login', undefined, { email: resetEmail, password: 'Reset#Pass2027' })).status === 200 &&
+    (await call('POST', '/auth/login', undefined, { email: resetEmail, password })).status === 401);
+
+  r = await call('GET', '/break-rules', admin.token);
   check('break rules readable', r.status === 200 && r.json.data.length >= 1, JSON.stringify(r.json).slice(0, 200));
 } catch (err) {
   failures++;

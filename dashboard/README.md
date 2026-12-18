@@ -18,7 +18,8 @@ Scripts: `dev`, `build`, `preview`, `lint`, `typecheck`.
 ## Pages
 | Page | What it does |
 |---|---|
-| Login | Supabase Auth sign-in. After sign-in the API reports the role; employees are signed straight back out. |
+| Login | Supabase Auth sign-in. After sign-in the API reports the role; employees are signed straight back out. "Forgot password?" emails a reset link. |
+| Reset password (`/reset-password`) | Public page opened from the reset email: choose a new password (min. 8 characters, validated again on the server). Works for employees too, who cannot use the dashboard itself. The token is removed from the address bar on load. |
 | Dashboard | KPI cards (clocked in now, hours this week, overtime, late arrivals today) and "Who is clocked in". Polls every 30 s; the refresh icon forces a reload. |
 | Time Entries | Filter by employee / date / status, paginated. **Correct** times (note required) and **Approve**. You cannot correct or approve your own entries. |
 | Shifts & Reports | Weekly planner (**+ New shift**, `+` in every day cell, click a shift to edit; **Cancel shift** asks for confirmation and cancelled shifts stay visible with a badge) and hours reports by day / week / month with CSV export. |

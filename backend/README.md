@@ -18,7 +18,7 @@ from a fresh Supabase project, the test credentials and the security overview.
 | `CORS_ORIGINS` | Comma-separated browser origins allowed to call the API (the dashboard). |
 | `SUPABASE_URL`, `SUPABASE_ANON_KEY` | Project URL and public key (used for sign-in and password checks). |
 | `SUPABASE_SERVICE_ROLE_KEY` | **Secret.** Server only. |
-| `PASSWORD_RESET_REDIRECT_URL` | Where the reset-password email link points. |
+| `PASSWORD_RESET_REDIRECT_URL` | Where the reset-password email link points: the dashboard's public `/reset-password` page (`http://localhost:5173/reset-password`). It must also be listed in Supabase > Authentication > URL Configuration > Redirect URLs. |
 
 ## Scripts
 | Script | What it does |
@@ -42,6 +42,7 @@ All routes except `/health`, `/auth/register`, `/auth/login` and `/auth/forgot-p
 |---|---|---|
 | `POST /auth/register`, `/auth/login`, `/auth/forgot-password` | public (10/min) | Register (always `employee`), sign in, request a reset email. |
 | `GET /auth/me` | any user | Profile with a short-lived signed `avatarUrl`. |
+| `POST /auth/reset-password` | public (10/min) | Finishes a reset from the emailed link. Accepts only a recovery token (not a normal login token); min 8 characters. |
 | `PATCH /auth/me` | any user | Change your display name only. |
 | `POST /auth/me/password` | any user (10/min) | Change password; needs the current one; min 8 characters; revokes the old session. |
 | `POST` / `DELETE /auth/me/avatar` | owner | Upload (JPEG/PNG/WebP, 2 MB) or remove your photo. |

@@ -23,6 +23,7 @@ Test login: `employee@orderking.test` / `Demo#Pass2026!` (created by the backend
 | Clock | Clock in/out, live timer, start/end break, live break-rule warnings, planned vs actual for today. |
 | Shifts | Your shifts for the next 30 days. **Tap a shift** for its detail: a planned-day timeline (start, end, the break due after 6 hours, location) and, if you clocked in that day, planned vs actual. |
 | History | Entries grouped by day or week. **Tap an entry** for its timeline (green work, amber breaks, overtime, late marker), break times, status badge and the correction note if a manager corrected it. |
+| Login / Forgot password | "Forgot password" sends the reset email. The link opens a small web page (the dashboard's `/reset-password`) where the new password is chosen; then sign in again in the app. |
 | Profile | Add, change or **remove your photo** (with a confirmation; initials are shown afterwards), edit your **name**, **change your password** (min. 8 characters; you stay signed in). Role and weekly target are read-only. |
 
 ## Structure

@@ -6,7 +6,9 @@ import { createAnonClient, supabaseAdmin } from '../lib/supabase.js';
 import { authenticate, currentUser } from '../plugins/auth.js';
 import { ensureProfile } from '../services/profiles.js';
 import { signedAvatarUrl } from '../services/storage.js';
-import { changePasswordBody, forgotPasswordBody, loginBody, registerBody, updateProfileBody } from '../schemas/auth.js';
+import {
+  changePasswordBody, forgotPasswordBody, loginBody, registerBody, resetPasswordBody, updateProfileBody,
+} from '../schemas/auth.js';
 import type { Profile } from '../types.js';
 
 // Auth endpoints are brute-force targets: tighter limit than the global one.
@@ -50,6 +52,21 @@ export const authRoutes: FastifyPluginAsync = async (instance) => {
     });
     if (error) req.log.warn({ code: error.code }, 'password reset request failed');
     return { message: 'If that email is registered, a reset link has been sent.' };
+  });
+
+  /**
+   * Finishes a password reset. The token must come from a reset email (a recovery session): a normal
+   * password-login token is refused, so a stolen session cannot be used to skip the current-password check.
+   */
+  app.post('/reset-password', { ...strictLimit, schema: { body: resetPasswordBody } }, async (req) => {
+    const invalid = () => badRequest('This reset link is invalid or has expired. Request a new one.');
+    const { accessToken, newPassword } = req.body;
+    const { data, error } = await supabaseAdmin.auth.getUser(accessToken); // also checks signature and expiry
+    if (error || !data.user) throw invalid();
+    if (!isRecoveryToken(accessToken)) throw invalid();
+    const { error: updateError } = await supabaseAdmin.auth.admin.updateUserById(data.user.id, { password: newPassword });
+    if (updateError) throw updateError;
+    return { message: 'Password updated' };
   });
 
   // Only the display name is editable here. Role and weekly target are never accepted from the client.
@@ -97,6 +114,17 @@ export const authRoutes: FastifyPluginAsync = async (instance) => {
     };
   });
 };
+
+/** True for a session created by an emailed one-time link (amr "otp") and not by a password login. */
+function isRecoveryToken(token: string): boolean {
+  try {
+    const payload = JSON.parse(Buffer.from(token.split('.')[1] ?? '', 'base64url').toString()) as { amr?: { method?: string }[] };
+    const methods = (payload.amr ?? []).map((a) => a.method);
+    return methods.includes('otp') && !methods.includes('password');
+  } catch {
+    return false;
+  }
+}
 
 async function signIn(email: string, password: string) {
   const { data, error } = await createAnonClient().auth.signInWithPassword({ email, password });

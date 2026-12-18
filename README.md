@@ -52,6 +52,9 @@ uses Supabase only to sign in, then sends the access token to the API.
    npx expo start              # scan the QR code with Expo Go
    ```
 
+### Password reset setup
+In Supabase > *Authentication > URL Configuration > Redirect URLs*, add `http://localhost:5173/reset-password` (and your deployed dashboard URL). Set the same value as `PASSWORD_RESET_REDIRECT_URL` in `backend/.env`. Supabase's built-in email sender is limited to a few emails per hour; configure custom SMTP for heavier use.
+
 ## Test credentials
 All seeded accounts share one password: **`Demo#Pass2026!`** (override with `SEED_PASSWORD=... npm run seed`).
 
@@ -92,7 +95,7 @@ It refuses to run when `NODE_ENV=production`.
 - **Uploads:** images are identified by their first bytes (not the claimed type), limited to 2 MB and JPEG/PNG/WebP. Oversize uploads get a 413 instead of being stored truncated.
 - **Rate limiting:** 120 requests/min per IP globally and 10/min on login, register, forgot-password and password change. If the API is deployed behind a proxy, set Fastify's `trustProxy` so the limit keys on the real client IP.
 - **Helmet and CORS** are on; CORS only allows the origins in `CORS_ORIGINS`.
-- **Passwords:** minimum 8 characters, validated with Zod on the server. Changing it requires the current password and revokes the old session. Login errors are generic and password-reset requests do not reveal whether an email exists.
+- **Passwords:** minimum 8 characters, validated with Zod on the server. Changing it requires the current password and revokes the old session. **Forgot password:** the emailed link opens the dashboard's public `/reset-password` page; the API accepts only a recovery token for it, so a stolen normal session cannot reset a password. Login errors are generic and password-reset requests do not reveal whether an email exists.
 - **CSV export** neutralises spreadsheet formulas (`=`, `+`, `-`, `@`) in names.
 - **Mobile session:** the JWT is stored only in `expo-secure-store` and the app signs out at expiry and on any 401.
 
@@ -107,6 +110,10 @@ And in `backend`:
 npm test          # unit tests for break rules, overtime and late detection
 npm run smoke     # end-to-end API check against the real database (temporary users, cleaned up)
 ```
+
+## Videos
+- **Walkthrough (4 to 5 min, English):** TODO: add the link after uploading.
+- **Mobile Application Strength Showcase (2 to 3 min, English):** TODO: add the link after uploading.
 
 ## Demo and hand-in
 - [Walkthrough and Strength Showcase video scripts](docs/video-scripts.md)

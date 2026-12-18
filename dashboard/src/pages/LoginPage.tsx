@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useAuth } from '../auth/AuthProvider';
+import { api } from '../lib/api';
 import { Button, TextField } from '../components/ui';
 
 export function LoginPage() {
@@ -8,6 +9,19 @@ export function LoginPage() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [resetInfo, setResetInfo] = useState<string | null>(null);
+
+  async function forgot() {
+    setError(null);
+    setResetInfo(null);
+    if (!email.trim()) return setError('Enter your email above first, then choose "Forgot password?".');
+    try {
+      await api('/auth/forgot-password', { method: 'POST', body: { email: email.trim().toLowerCase() } });
+      setResetInfo('If that email is registered, a reset link has been sent.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not send the reset email.');
+    }
+  }
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -40,7 +54,9 @@ export function LoginPage() {
         {message && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{message}</p>}
         <TextField label="Email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
         <TextField label="Password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+        {resetInfo && <p role="status" className="rounded-lg bg-green-50 px-3 py-2 text-sm text-green-800">{resetInfo}</p>}
         <Button type="submit" loading={busy} className="w-full">Sign in</Button>
+        <button type="button" onClick={() => void forgot()} className="block w-full text-center text-sm font-semibold text-brand hover:underline">Forgot password?</button>
       </form>
     </div>
   );

@@ -31,15 +31,16 @@ Tick everything before submitting. Items marked **(you)** are yours to do; the r
 - [ ] API: validation (Zod), role checks on every route, consistent error format, rate limiting, helmet, CORS.
 - [ ] Database: RLS on all tables, private storage with signed URLs.
 - [ ] Dashboard: live attendance, time-entry review with correction and approval, shift planner, reports with CSV export.
+- [ ] Forgot password works end to end: request the email from the app or dashboard login, open the link, set a new password, sign in. (The Supabase redirect-URL allow-list step is in the root README.)
 - [ ] Business rules documented: breaks, overtime, late, own-entry restriction, reports in UTC.
 - [ ] "Future work" section in the root README (correction requests and others).
 
 ## Videos
-- [ ] **(you)** Walkthrough video, 4 to 5 minutes, following [video-scripts.md](video-scripts.md).
-- [ ] **(you)** Mobile Application Strength Showcase, 2 to 3 minutes: names the area in the first seconds, shows two or three flows, explains the server-clock timer with code.
+- [ ] **(you)** Walkthrough video, **MP4, English**, 4 to 5 minutes, following [video-scripts.md](video-scripts.md). The brief requires it to show: mobile clock in, start and end break, clock out; the dashboard entry just recorded being corrected or approved, then the weekly report; a brief look at the code structure and one technical decision.
+- [ ] **(you)** Mobile Application Strength Showcase, **MP4, English, voice-over, no slides**, 2 to 3 minutes (submissions without it are not evaluated): names the area in the first seconds, shows two or three flows, explains the server-clock timer with code.
 - [ ] **(you)** Check both videos: audio is clear, no secrets or `.env` on screen, resolution readable.
-- [ ] **(you)** Upload both and add the links to the root README (under the heading "Demo and hand-in") and to wherever the submission form asks.
+- [ ] **(you)** Upload both (Google Drive, Loom or WeTransfer) and replace the two `TODO` links in the root README under **Videos**. The brief requires both links to be in the README. Check the links open without signing in.
 
 ## Submit
-- [ ] **(you)** Confirm the submission format and deadline in `Time_Tracker_Task.pdf`.
+- [ ] **(you)** Submission is a GitHub link (or ZIP) plus the MP4 recordings; confirm the deadline and where to send it.
 - [ ] **(you)** Push to the repository you are submitting, and if it is private make sure the reviewers have access.

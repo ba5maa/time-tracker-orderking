@@ -27,3 +27,9 @@ export const changePasswordBody = z
     message: 'The new password must be different from the current one',
     path: ['newPassword'],
   });
+
+export const resetPasswordBody = z.object({
+  /** The access token from the password-reset email link. */
+  accessToken: z.string().min(20).max(4096),
+  newPassword: password,
+});
